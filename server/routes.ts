@@ -23,14 +23,25 @@ function slugify(input: string): string {
 
 async function seedDatabase(): Promise<void> {
   const existing = await storage.getGames();
-  if (existing.length > 3) return; // Keep if we already have the new games
+  
+  // Games to delete
+  const gamesToDelete = ["retro-runner", "star-ship-skirmish", "pixel-puzzle"];
+  for (const slug of gamesToDelete) {
+    const game = existing.find(g => g.slug === slug);
+    if (game) {
+      await storage.deleteGame(game.id);
+    }
+  }
 
-  // Add the user's specific games
+  // Refresh existing list after deletions
+  const currentGames = await storage.getGames();
+
+  // User's specific games (including previous ones)
   const userGames = [
     {
       slug: "crossy-road",
       title: "Crossy Road",
-      description: "Why did the chicken cross the road? Find out in this endless arcade hopper.",
+      description: "Endless arcade hopper.",
       tags: "arcade,endless,casual",
       htmlPath: "/games/crossy-road/index.html",
       coverImageUrl: "",
@@ -38,7 +49,7 @@ async function seedDatabase(): Promise<void> {
     {
       slug: "death-run-3d",
       title: "Death Run 3D",
-      description: "A fast-paced neon tunnel runner. React fast or die.",
+      description: "Neon tunnel runner.",
       tags: "runner,neon,action",
       htmlPath: "/games/death-run-3d/index.html",
       coverImageUrl: "",
@@ -46,7 +57,7 @@ async function seedDatabase(): Promise<void> {
     {
       slug: "nz-portable",
       title: "NZ: Portable",
-      description: "Classic zombie survival portable experience.",
+      description: "Classic zombie survival.",
       tags: "shooter,zombies,fps",
       htmlPath: "/games/nz-portable/index.html",
       coverImageUrl: "",
@@ -54,50 +65,63 @@ async function seedDatabase(): Promise<void> {
     {
       slug: "ultrakill",
       title: "ULTRAKILL",
-      description: "Mankind is dead. Blood is fuel. Hell is full. Ultra-fast retro FPS.",
+      description: "Ultra-fast retro FPS.",
       tags: "fps,action,retro",
       htmlPath: "/games/ultrakill/index.html",
+      coverImageUrl: "",
+    },
+    {
+      slug: "blocky-snakes",
+      title: "Blocky Snakes",
+      description: "3D snake survival game.",
+      tags: "arcade,3d,snake",
+      htmlPath: "/games/blocky-snakes/index.html",
+      coverImageUrl: "",
+    },
+    {
+      slug: "minecraft",
+      title: "Minecraft 1.12.2",
+      description: "Legendary sandbox building game.",
+      tags: "sandbox,building,survival",
+      htmlPath: "/games/minecraft/index.html",
+      coverImageUrl: "",
+    },
+    {
+      slug: "buckshot-roulette",
+      title: "Buckshot Roulette",
+      description: "High-stakes game of chance.",
+      tags: "horror,strategy",
+      htmlPath: "/games/buckshot-roulette/index.html",
+      coverImageUrl: "",
+    },
+    {
+      slug: "retro-bowl",
+      title: "Retro Bowl",
+      description: "8-bit American football manager.",
+      tags: "sports,football,retro",
+      htmlPath: "/games/retro-bowl/index.html",
+      coverImageUrl: "",
+    },
+    {
+      slug: "cubefield",
+      title: "Cubefield",
+      description: "Avoid the cubes in this classic runner.",
+      tags: "classic,runner,arcade",
+      htmlPath: "/games/cubefield/index.html",
+      coverImageUrl: "",
+    },
+    {
+      slug: "slope",
+      title: "Slope Plus",
+      description: "Endless 3D rolling game.",
+      tags: "3d,runner,action",
+      htmlPath: "/games/slope/index.html",
       coverImageUrl: "",
     },
   ];
 
   for (const game of userGames) {
-    const found = existing.find(g => g.slug === game.slug);
-    if (!found) {
-      await storage.createGame(game);
-    }
-  }
-
-  // Original starter games
-  const starterGames = [
-    {
-      slug: "retro-runner",
-      title: "Retro Runner",
-      description: "Fast-paced arcade runner with tight controls and neon visuals.",
-      tags: "arcade,runner,action",
-      htmlPath: "/games/retro-runner/index.html",
-      coverImageUrl: "",
-    },
-    {
-      slug: "star-ship-skirmish",
-      title: "Star Ship Skirmish",
-      description: "Top-down space shooter with waves of enemies and upgrades.",
-      tags: "shooter,space,arcade",
-      htmlPath: "/games/star-ship-skirmish/index.html",
-      coverImageUrl: "",
-    },
-    {
-      slug: "pixel-puzzle",
-      title: "Pixel Puzzle",
-      description: "Chill puzzle game with colorful pixel art levels.",
-      tags: "puzzle,casual",
-      htmlPath: "/games/pixel-puzzle/index.html",
-      coverImageUrl: "",
-    },
-  ];
-
-  for (const game of starterGames) {
-    const found = existing.find(g => g.slug === game.slug);
+    const found = currentGames.find(g => g.slug === game.slug);
     if (!found) {
       await storage.createGame(game);
     }
