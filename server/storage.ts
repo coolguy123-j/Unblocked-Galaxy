@@ -1,38 +1,64 @@
-import { type User, type InsertUser } from "@shared/schema";
-import { randomUUID } from "crypto";
-
-// modify the interface with any CRUD methods
-// you might need
+import { eq } from "drizzle-orm";
+import { db } from "./db";
+import {
+  games,
+  type CreateGameRequest,
+  type UpdateGameRequest,
+  type GameResponse,
+} from "@shared/schema";
 
 export interface IStorage {
-  getUser(id: string): Promise<User | undefined>;
-  getUserByUsername(username: string): Promise<User | undefined>;
-  createUser(user: InsertUser): Promise<User>;
+  getGames(params?: { q?: string; tag?: string }): Promise<GameResponse[]>;
+  getGameBySlug(slug: string): Promise<GameResponse | undefined>;
+  getGameById(id: string): Promise<GameResponse | undefined>;
+  createGame(game: CreateGameRequest): Promise<GameResponse>;
+  updateGame(id: string, updates: UpdateGameRequest): Promise<GameResponse>;
+  deleteGame(id: string): Promise<void>;
 }
 
-export class MemStorage implements IStorage {
-  private users: Map<string, User>;
+export class DatabaseStorage implements IStorage {
+  async getGames(params?: { q?: string; tag?: string }): Promise<GameResponse[]> {
+    const rows = await db.select().from(games);
 
-  constructor() {
-    this.users = new Map();
+    const q = params?.q?.trim().toLowerCase();
+    const tag = params?.tag?.trim().toLowerCase();
+
+    return rows.filter((g) => {
+      const titleMatch = q ? g.title.toLowerCase().includes(q) : true;
+      const descMatch = q ? g.description.toLowerCase().includes(q) : true;
+      const tagsNorm = (g.tags ?? "").toLowerCase();
+      const tagsMatch = q ? tagsNorm.includes(q) : true;
+      const qMatch = q ? titleMatch || descMatch || tagsMatch : true;
+
+      const tagMatch = tag ? tagsNorm.split(",").map((t) => t.trim()).includes(tag) : true;
+
+      return qMatch && tagMatch;
+    });
   }
 
-  async getUser(id: string): Promise<User | undefined> {
-    return this.users.get(id);
+  async getGameBySlug(slug: string): Promise<GameResponse | undefined> {
+    const [row] = await db.select().from(games).where(eq(games.slug, slug));
+    return row;
   }
 
-  async getUserByUsername(username: string): Promise<User | undefined> {
-    return Array.from(this.users.values()).find(
-      (user) => user.username === username,
-    );
+  async getGameById(id: string): Promise<GameResponse | undefined> {
+    const [row] = await db.select().from(games).where(eq(games.id, id));
+    return row;
   }
 
-  async createUser(insertUser: InsertUser): Promise<User> {
-    const id = randomUUID();
-    const user: User = { ...insertUser, id };
-    this.users.set(id, user);
-    return user;
+  async createGame(game: CreateGameRequest): Promise<GameResponse> {
+    const [created] = await db.insert(games).values(game).returning();
+    return created;
+  }
+
+  async updateGame(id: string, updates: UpdateGameRequest): Promise<GameResponse> {
+    const [updated] = await db.update(games).set(updates).where(eq(games.id, id)).returning();
+    return updated;
+  }
+
+  async deleteGame(id: string): Promise<void> {
+    await db.delete(games).where(eq(games.id, id));
   }
 }
 
-export const storage = new MemStorage();
+export const storage = new DatabaseStorage();
