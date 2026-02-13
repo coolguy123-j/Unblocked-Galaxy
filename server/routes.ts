@@ -23,34 +23,85 @@ function slugify(input: string): string {
 
 async function seedDatabase(): Promise<void> {
   const existing = await storage.getGames();
-  if (existing.length > 0) return;
+  if (existing.length > 3) return; // Keep if we already have the new games
 
-  await storage.createGame({
-    slug: "retro-runner",
-    title: "Retro Runner",
-    description: "Fast-paced arcade runner with tight controls and neon visuals.",
-    tags: "arcade,runner,action",
-    htmlPath: "/games/retro-runner/index.html",
-    coverImageUrl: "",
-  });
+  // Add the user's specific games
+  const userGames = [
+    {
+      slug: "crossy-road",
+      title: "Crossy Road",
+      description: "Why did the chicken cross the road? Find out in this endless arcade hopper.",
+      tags: "arcade,endless,casual",
+      htmlPath: "/games/crossy-road/index.html",
+      coverImageUrl: "",
+    },
+    {
+      slug: "death-run-3d",
+      title: "Death Run 3D",
+      description: "A fast-paced neon tunnel runner. React fast or die.",
+      tags: "runner,neon,action",
+      htmlPath: "/games/death-run-3d/index.html",
+      coverImageUrl: "",
+    },
+    {
+      slug: "nz-portable",
+      title: "NZ: Portable",
+      description: "Classic zombie survival portable experience.",
+      tags: "shooter,zombies,fps",
+      htmlPath: "/games/nz-portable/index.html",
+      coverImageUrl: "",
+    },
+    {
+      slug: "ultrakill",
+      title: "ULTRAKILL",
+      description: "Mankind is dead. Blood is fuel. Hell is full. Ultra-fast retro FPS.",
+      tags: "fps,action,retro",
+      htmlPath: "/games/ultrakill/index.html",
+      coverImageUrl: "",
+    },
+  ];
 
-  await storage.createGame({
-    slug: "star-ship-skirmish",
-    title: "Star Ship Skirmish",
-    description: "Top-down space shooter with waves of enemies and upgrades.",
-    tags: "shooter,space,arcade",
-    htmlPath: "/games/star-ship-skirmish/index.html",
-    coverImageUrl: "",
-  });
+  for (const game of userGames) {
+    const found = existing.find(g => g.slug === game.slug);
+    if (!found) {
+      await storage.createGame(game);
+    }
+  }
 
-  await storage.createGame({
-    slug: "pixel-puzzle",
-    title: "Pixel Puzzle",
-    description: "Chill puzzle game with colorful pixel art levels.",
-    tags: "puzzle,casual",
-    htmlPath: "/games/pixel-puzzle/index.html",
-    coverImageUrl: "",
-  });
+  // Original starter games
+  const starterGames = [
+    {
+      slug: "retro-runner",
+      title: "Retro Runner",
+      description: "Fast-paced arcade runner with tight controls and neon visuals.",
+      tags: "arcade,runner,action",
+      htmlPath: "/games/retro-runner/index.html",
+      coverImageUrl: "",
+    },
+    {
+      slug: "star-ship-skirmish",
+      title: "Star Ship Skirmish",
+      description: "Top-down space shooter with waves of enemies and upgrades.",
+      tags: "shooter,space,arcade",
+      htmlPath: "/games/star-ship-skirmish/index.html",
+      coverImageUrl: "",
+    },
+    {
+      slug: "pixel-puzzle",
+      title: "Pixel Puzzle",
+      description: "Chill puzzle game with colorful pixel art levels.",
+      tags: "puzzle,casual",
+      htmlPath: "/games/pixel-puzzle/index.html",
+      coverImageUrl: "",
+    },
+  ];
+
+  for (const game of starterGames) {
+    const found = existing.find(g => g.slug === game.slug);
+    if (!found) {
+      await storage.createGame(game);
+    }
+  }
 }
 
 export async function registerRoutes(
